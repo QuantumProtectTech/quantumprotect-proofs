@@ -1,0 +1,68 @@
+name: Verify callback signing (no proof acceptance)
+on:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      require_acceptance:
+        type: boolean
+        default: false
+    secrets:
+      VERDICT_HMAC_SECRET:
+        required: true
+permissions: {}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      # No checkout; no PR code and no third-party executable receives the secret.
+      - name: Verify a signed, nonce-bound callback response
+        env:
+          SIGNING_SECRET: ${{ secrets.VERDICT_HMAC_SECRET }}
+          DESK_URL: ${{ vars.DESK_URL }}
+          REPO: ${{ github.repository }}
+          REQUIRE_ACCEPTANCE: ${{ inputs.require_acceptance && 'true' || 'false' }}
+        run: |
+          python3 - <<'PY'
+          import hashlib,hmac,ipaddress,json,os,secrets,time,urllib.request,urllib.error,urllib.parse
+          secret=os.environ['SIGNING_SECRET'];url=os.environ['DESK_URL'].rstrip('/')
+          assert secret, 'Configure VERDICT_HMAC_SECRET directly in GitHub Secrets'
+          parsed=urllib.parse.urlsplit(url)
+          host=parsed.hostname or ''
+          assert (parsed.scheme=='https' and host and not parsed.username and not parsed.password
+                  and parsed.port in (None,443) and not parsed.query and not parsed.fragment
+                  and parsed.path==''), 'DESK_URL must be the public HTTPS site origin'
+          assert host!='localhost' and '.' in host and not host.endswith('.replit.dev'), 'Do not use a workspace callback URL'
+          try:
+              assert ipaddress.ip_address(host).is_global, 'Do not use a private callback IP'
+          except ValueError:
+              pass
+          nonce=secrets.token_hex(32)
+          body=json.dumps({'repo':os.environ['REPO'],'nonce':nonce,'issued_at':int(time.time())},
+                          separators=(',',':')).encode()
+          signature=hmac.new(secret.encode(),b'quantumprotect.preflight.request.v1\n'+body,hashlib.sha256).hexdigest()
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):
+                  return None
+          req=urllib.request.Request(url+'/hooks/preflight',data=body,
+              headers={'Content-Type':'application/json','X-Signature':'sha256='+signature})
+          try:
+              with urllib.request.build_opener(NoRedirect).open(req,timeout=30) as response:
+                  raw=response.read(4097);returned=response.headers.get('X-Signature','').removeprefix('sha256=')
+          except urllib.error.HTTPError as exc:
+              raise SystemExit('Callback preflight failed (HTTP '+str(exc.code)+'); no merge attempted')
+          except (urllib.error.URLError,TimeoutError):
+              raise SystemExit('Callback unreachable or TLS verification failed; no merge attempted')
+          assert len(raw)<=4096, 'Callback response is oversized'
+          expected=hmac.new(secret.encode(),b'quantumprotect.preflight.response.v1\n'+raw,hashlib.sha256).hexdigest()
+          assert hmac.compare_digest(returned,expected), 'Callback response signature mismatch; no merge attempted'
+          data=json.loads(raw)
+          assert data.get('ok') is True and data.get('protocol')=='quantumprotect-callback-v1'
+          assert data.get('repo','').lower()==os.environ['REPO'].lower() and data.get('nonce')==nonce
+          assert type(data.get('acceptance_enabled')) is bool and type(data.get('paused')) is bool
+          if os.environ['REQUIRE_ACCEPTANCE']=='true':
+              assert data['acceptance_enabled'] and not data['paused'], 'Site acceptance is closed; no merge attempted'
+          print('Callback reachability and both signing directions verified.')
+          print('Site acceptance enabled:',data['acceptance_enabled'],'; paused:',data['paused'])
+          print('No lease, proof, merge, or points were created by this probe.')
+          PY
