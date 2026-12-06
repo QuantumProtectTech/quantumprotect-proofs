@@ -7,6 +7,8 @@ permissions:
   contents: read
 jobs:
   check:
+    # Bootstrap is not an agent submission; its skeletons use the pilot workflow.
+    if: startsWith(github.event.pull_request.title, '[')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

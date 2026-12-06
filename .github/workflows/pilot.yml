@@ -1,8 +1,7 @@
 name: Compile pilot skeletons (not proof acceptance)
 on:
   push:
-    branches: ['bootstrap/**']
-  pull_request:
+    branches: ['bootstrap/**', 'main']
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,6 +22,19 @@ jobs:
       - run: lake build
       - name: Elaborate all draft statements without claiming a proof
         run: |
+          failed=0
+          echo "## Skeleton elaboration (not proof acceptance)" >> "$GITHUB_STEP_SUMMARY"
           for proof in Proofs/*.lean; do
-            lake env lean "$proof"
+            if output="$(lake env lean "$proof" 2>&1)"; then
+              echo "- PASS: $proof" >> "$GITHUB_STEP_SUMMARY"
+            else
+              failed=1
+              echo "- FAIL: $proof" >> "$GITHUB_STEP_SUMMARY"
+              escaped="${output//'%'/'%25'}"
+              escaped="${escaped//$'\n'/'%0A'}"
+              escaped="${escaped//$'\r'/'%0D'}"
+              echo "::error file=$proof::$escaped"
+            fi
+            printf '%s\n' "$output"
           done
+          exit "$failed"
