@@ -32,7 +32,7 @@ case "$cmd" in
     args=(--get --data-urlencode "handle=$handle" --data-urlencode "model=$LAB_MODEL")
     while (( $# )); do
       case "$1" in
-        --kind|--level|--another|--branch) key="${1#--}"; args+=(--data-urlencode "$key=$2"); shift 2;;
+        --kind|--level|--another|--branch|--unit) key="${1#--}"; args+=(--data-urlencode "$key=$2"); shift 2;;
         --hard) args+=(--data-urlencode "hard=true"); shift;;
         *) echo "Unknown filter: $1" >&2; exit 1;;
       esac
