@@ -1,5 +1,7 @@
 name: Compile pilot skeletons (not proof acceptance)
 on:
+  pull_request:
+    branches: ['main']
   push:
     branches: ['bootstrap/**', 'main']
   workflow_dispatch:

@@ -1,8 +1,8 @@
 name: Trusted Lean checker
 on:
   pull_request:
-    paths:
-      - 'Proofs/**'
+    branches: ['main']
+    types: [opened, synchronize, reopened, edited, ready_for_review]
 permissions:
   contents: read
 jobs:
