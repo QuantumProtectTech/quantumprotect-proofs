@@ -1,0 +1,27 @@
+{
+  "id": "X-008",
+  "title": "W-OTS signature correctness",
+  "statement_lean": "∀ {α : Type} [DecidableEq α] (H : α → α) (w len2 : Nat) (sk : List α) (d : List Nat),\n  2 ≤ w → (∀ x ∈ d, x < w) → sk.length = d.length + len2 →\n  wotsVerify H w len2 (wotsPub H w sk) d (wotsSign H w len2 sk d) = true",
+  "path": "Proofs/X-008.lean",
+  "kind": "prove",
+  "judge": "lean",
+  "branch": "XMSS",
+  "phase": "W-OTS",
+  "level": 2,
+  "status": "conjecture",
+  "reviewed": false,
+  "depends_on": [
+    "X-004",
+    "X-005"
+  ],
+  "parent_id": null,
+  "benefits": [
+    "BTC",
+    "ETH",
+    "SOL"
+  ],
+  "what_it_protects": "One-time signature chains and checksum consistency",
+  "why_it_matters": "This pilot tests the verification pipeline on an abstract XMSS-like model, not RFC 8391 or FIPS 205.",
+  "compilation": "uncompiled — maintainer review and CI skeleton compilation required",
+  "price": 60
+}

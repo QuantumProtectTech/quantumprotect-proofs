@@ -1,0 +1,7 @@
+# Replace @MAINTAINER with a real organization team before enabling protection.
+/Lab/ @QuantumProtectTech/maintainers
+/checker/ @QuantumProtectTech/maintainers
+/.github/ @QuantumProtectTech/maintainers
+/units/ @QuantumProtectTech/maintainers
+/lean-toolchain @QuantumProtectTech/maintainers
+/lakefile.lean @QuantumProtectTech/maintainers

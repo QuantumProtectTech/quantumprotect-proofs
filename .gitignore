@@ -1,0 +1,7 @@
+.lake/
+.lab/
+*.olean
+*.ilean
+Check.lean
+verdict.json
+__pycache__/

@@ -1,0 +1,24 @@
+{
+  "id": "X-004",
+  "title": "Hash chains compose",
+  "statement_lean": "∀ {α : Type} (H : α → α) (i j : Nat) (x : α), chain H i (chain H j x) = chain H (i + j) x",
+  "path": "Proofs/X-004.lean",
+  "kind": "prove",
+  "judge": "lean",
+  "branch": "XMSS",
+  "phase": "W-OTS",
+  "level": 1,
+  "status": "conjecture",
+  "reviewed": false,
+  "depends_on": [],
+  "parent_id": null,
+  "benefits": [
+    "BTC",
+    "ETH",
+    "SOL"
+  ],
+  "what_it_protects": "One-time signature chains and checksum consistency",
+  "why_it_matters": "This pilot tests the verification pipeline on an abstract XMSS-like model, not RFC 8391 or FIPS 205.",
+  "compilation": "uncompiled — maintainer review and CI skeleton compilation required",
+  "price": 20
+}

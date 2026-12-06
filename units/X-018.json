@@ -1,0 +1,28 @@
+{
+  "id": "X-018",
+  "title": "XMSS forgery reduction",
+  "statement_lean": "∀ {α : Type} [DecidableEq α] (P : XmssParams α) (sk : Nat → List α) (ds : List (List Nat))\n  (d' : List Nat) (sig' : XmssSig α),\n  2 ≤ P.w → (∀ x ∈ d', x < P.w) → (∀ d ∈ ds, d.length = d'.length ∧ ∀ x ∈ d, x < P.w) →\n  d'.length * (P.w - 1) < P.w ^ P.len2 → (∀ j, (sk j).length = d'.length + P.len2) →\n  P.verify (P.root sk) d' sig' = true → d' ∉ ds →\n  (∃ a b c e, (a, b) ≠ (c, e) ∧ P.N a b = P.N c e) ∨\n  (∃ u v : List α, u ≠ v ∧ P.L u = P.L v) ∨\n  (∃ x y, x ≠ y ∧ P.H x = P.H y) ∨\n  sig'.idx ∉ (P.run sk 0 ds).map (fun p => p.2.idx) ∨\n  ∃ d sig, (d, sig) ∈ P.run sk 0 ds ∧ sig.idx = sig'.idx ∧\n    ∃ i a a' s s', (wotsDigits P.w P.len2 d)[i]? = some a ∧\n      (wotsDigits P.w P.len2 d')[i]? = some a' ∧ a' < a ∧\n      sig.wots[i]? = some s ∧ sig'.wots[i]? = some s' ∧ chain P.H (a - a') s' = s",
+  "path": "Proofs/X-018.lean",
+  "kind": "prove",
+  "judge": "lean",
+  "branch": "XMSS",
+  "phase": "XMSS",
+  "level": 5,
+  "status": "conjecture",
+  "reviewed": false,
+  "depends_on": [
+    "X-009",
+    "X-013",
+    "X-016"
+  ],
+  "parent_id": null,
+  "benefits": [
+    "BTC",
+    "ETH",
+    "SOL"
+  ],
+  "what_it_protects": "Stateful signing without repeated one-time keys",
+  "why_it_matters": "This pilot tests the verification pipeline on an abstract XMSS-like model, not RFC 8391 or FIPS 205.",
+  "compilation": "uncompiled — maintainer review and CI skeleton compilation required",
+  "price": 160
+}

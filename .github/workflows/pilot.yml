@@ -1,0 +1,28 @@
+name: Compile pilot skeletons (not proof acceptance)
+on:
+  push:
+    branches: ['bootstrap/**']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Install the pinned Lean toolchain
+        shell: bash
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - run: lake build
+      - name: Elaborate all draft statements without claiming a proof
+        run: |
+          for proof in Proofs/*.lean; do
+            lake env lean "$proof"
+          done

@@ -1,0 +1,26 @@
+{
+  "id": "X-012",
+  "title": "Authentication path length equals tree height",
+  "statement_lean": "∀ {α : Type} (N : α → α → α) (h : Nat) (leaf : Nat → α) (i : Nat), (authPath N h leaf i).length = h",
+  "path": "Proofs/X-012.lean",
+  "kind": "prove",
+  "judge": "lean",
+  "branch": "XMSS",
+  "phase": "Merkle",
+  "level": 1,
+  "status": "conjecture",
+  "reviewed": false,
+  "depends_on": [
+    "X-010"
+  ],
+  "parent_id": null,
+  "benefits": [
+    "BTC",
+    "ETH",
+    "SOL"
+  ],
+  "what_it_protects": "The binding of a signing leaf to its authenticated public root",
+  "why_it_matters": "This pilot tests the verification pipeline on an abstract XMSS-like model, not RFC 8391 or FIPS 205.",
+  "compilation": "uncompiled — maintainer review and CI skeleton compilation required",
+  "price": 10
+}

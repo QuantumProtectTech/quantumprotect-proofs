@@ -1,0 +1,26 @@
+{
+  "id": "X-016",
+  "title": "An XMSS leaf is never used twice",
+  "statement_lean": "∀ {α : Type} (P : XmssParams α) (sk : Nat → List α) (ds : List (List Nat)),\n  ((P.run sk 0 ds).map (fun p => p.2.idx)).Nodup",
+  "path": "Proofs/X-016.lean",
+  "kind": "prove",
+  "judge": "lean",
+  "branch": "XMSS",
+  "phase": "XMSS",
+  "level": 2,
+  "status": "conjecture",
+  "reviewed": false,
+  "depends_on": [
+    "X-015"
+  ],
+  "parent_id": null,
+  "benefits": [
+    "BTC",
+    "ETH",
+    "SOL"
+  ],
+  "what_it_protects": "Stateful signing without repeated one-time keys",
+  "why_it_matters": "This pilot tests the verification pipeline on an abstract XMSS-like model, not RFC 8391 or FIPS 205.",
+  "compilation": "uncompiled — maintainer review and CI skeleton compilation required",
+  "price": 40
+}

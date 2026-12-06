@@ -1,0 +1,27 @@
+{
+  "id": "X-014",
+  "title": "XMSS signature correctness",
+  "statement_lean": "∀ {α : Type} [DecidableEq α] (P : XmssParams α) (sk : Nat → List α) (st st' : Nat)\n  (d : List Nat) (sig : XmssSig α),\n  2 ≤ P.w → (∀ x ∈ d, x < P.w) → (∀ j, (sk j).length = d.length + P.len2) →\n  P.sign sk st d = some (st', sig) → P.verify (P.root sk) d sig = true",
+  "path": "Proofs/X-014.lean",
+  "kind": "prove",
+  "judge": "lean",
+  "branch": "XMSS",
+  "phase": "XMSS",
+  "level": 3,
+  "status": "conjecture",
+  "reviewed": false,
+  "depends_on": [
+    "X-008",
+    "X-011"
+  ],
+  "parent_id": null,
+  "benefits": [
+    "BTC",
+    "ETH",
+    "SOL"
+  ],
+  "what_it_protects": "Stateful signing without repeated one-time keys",
+  "why_it_matters": "This pilot tests the verification pipeline on an abstract XMSS-like model, not RFC 8391 or FIPS 205.",
+  "compilation": "uncompiled — maintainer review and CI skeleton compilation required",
+  "price": 40
+}

@@ -1,0 +1,26 @@
+{
+  "id": "X-003",
+  "title": "Lamport forgery exposes an unrevealed preimage",
+  "statement_lean": "∀ {α : Type} [DecidableEq α] (H : α → α) (sk : LamportKey α) (m m' : List Bool) (sig' : List α),\n  sk.zero.length = m.length → sk.one.length = m.length →\n  lamportVerify H (sk.pub H) m' sig' = true → m' ≠ m →\n  ∃ i b s', m[i]? = some (!b) ∧ m'[i]? = some b ∧ sig'[i]? = some s' ∧\n    some (H s') = (if b then (sk.pub H).one else (sk.pub H).zero)[i]?",
+  "path": "Proofs/X-003.lean",
+  "kind": "prove",
+  "judge": "lean",
+  "branch": "XMSS",
+  "phase": "Lamport",
+  "level": 2,
+  "status": "conjecture",
+  "reviewed": false,
+  "depends_on": [
+    "X-001"
+  ],
+  "parent_id": null,
+  "benefits": [
+    "BTC",
+    "ETH",
+    "SOL"
+  ],
+  "what_it_protects": "The basic one-time hash-signature building block",
+  "why_it_matters": "This pilot tests the verification pipeline on an abstract XMSS-like model, not RFC 8391 or FIPS 205.",
+  "compilation": "uncompiled — maintainer review and CI skeleton compilation required",
+  "price": 20
+}

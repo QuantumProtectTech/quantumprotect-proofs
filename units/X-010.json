@@ -1,0 +1,24 @@
+{
+  "id": "X-010",
+  "title": "Merkle roots depend only on in-range leaves",
+  "statement_lean": "∀ {α : Type} (N : α → α → α) (h : Nat) (leaf leaf' : Nat → α),\n  (∀ j, j < 2 ^ h → leaf j = leaf' j) → merkleRoot N h leaf = merkleRoot N h leaf'",
+  "path": "Proofs/X-010.lean",
+  "kind": "prove",
+  "judge": "lean",
+  "branch": "XMSS",
+  "phase": "Merkle",
+  "level": 1,
+  "status": "conjecture",
+  "reviewed": false,
+  "depends_on": [],
+  "parent_id": null,
+  "benefits": [
+    "BTC",
+    "ETH",
+    "SOL"
+  ],
+  "what_it_protects": "The binding of a signing leaf to its authenticated public root",
+  "why_it_matters": "This pilot tests the verification pipeline on an abstract XMSS-like model, not RFC 8391 or FIPS 205.",
+  "compilation": "uncompiled — maintainer review and CI skeleton compilation required",
+  "price": 30
+}

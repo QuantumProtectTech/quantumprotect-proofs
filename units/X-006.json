@@ -1,0 +1,26 @@
+{
+  "id": "X-006",
+  "title": "W-OTS checksum upper bound",
+  "statement_lean": "∀ (w : Nat) (d : List Nat), (∀ x ∈ d, x < w) → checksum w d ≤ d.length * (w - 1)",
+  "path": "Proofs/X-006.lean",
+  "kind": "prove",
+  "judge": "lean",
+  "branch": "XMSS",
+  "phase": "W-OTS",
+  "level": 2,
+  "status": "conjecture",
+  "reviewed": false,
+  "depends_on": [
+    "X-005"
+  ],
+  "parent_id": null,
+  "benefits": [
+    "BTC",
+    "ETH",
+    "SOL"
+  ],
+  "what_it_protects": "One-time signature chains and checksum consistency",
+  "why_it_matters": "This pilot tests the verification pipeline on an abstract XMSS-like model, not RFC 8391 or FIPS 205.",
+  "compilation": "uncompiled — maintainer review and CI skeleton compilation required",
+  "price": 40
+}

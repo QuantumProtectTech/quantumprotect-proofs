@@ -1,0 +1,24 @@
+{
+  "id": "X-002",
+  "title": "Accepted Lamport signatures have the message length",
+  "statement_lean": "∀ {α : Type} [DecidableEq α] (H : α → α) (pk : LamportKey α) (m : List Bool) (sig : List α),\n  lamportVerify H pk m sig = true → sig.length = m.length",
+  "path": "Proofs/X-002.lean",
+  "kind": "prove",
+  "judge": "lean",
+  "branch": "XMSS",
+  "phase": "Lamport",
+  "level": 1,
+  "status": "conjecture",
+  "reviewed": false,
+  "depends_on": [],
+  "parent_id": null,
+  "benefits": [
+    "BTC",
+    "ETH",
+    "SOL"
+  ],
+  "what_it_protects": "The basic one-time hash-signature building block",
+  "why_it_matters": "This pilot tests the verification pipeline on an abstract XMSS-like model, not RFC 8391 or FIPS 205.",
+  "compilation": "uncompiled — maintainer review and CI skeleton compilation required",
+  "price": 10
+}
