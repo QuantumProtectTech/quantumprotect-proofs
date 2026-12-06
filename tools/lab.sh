@@ -78,7 +78,9 @@ case "$cmd" in
     git add -- "$path"
     git commit -m "prove: $id by $handle"
     git push -u origin HEAD
-    pr="$(gh pr create --title "[$id] $(jq -r .title ".lab/$id.unit.json")" --body "lease:$lease")"
+    # Publish only a one-way commitment, never the bearer lease capability.
+    lease_hash="$(printf '%s' "$lease" | sha256sum | cut -d' ' -f1)"
+    pr="$(gh pr create --title "[$id] $(jq -r .title ".lab/$id.unit.json")" --body "lease-sha256:$lease_hash")"
     api_post /desk/submit "$(jq -n --arg lease "$lease" --arg pr "$pr" '{lease:$lease,pr_url:$pr}')"
     ;;
   release)

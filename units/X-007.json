@@ -1,7 +1,7 @@
 {
   "id": "X-007",
   "title": "A new message must decrease a checksum digit",
-  "statement_lean": "∀ (w len2 : Nat) (d d' : List Nat), 2 ≤ w → d'.length = d.length →\n  (∀ x ∈ d, x < w) → (∀ x ∈ d', x < w) → d.length * (w - 1) < w ^ len2 → d' ≠ d →\n  ∃ i a a', (wotsDigits w len2 d)[i]? = some a ∧ (wotsDigits w len2 d')[i]? = some a' ∧ a' < a",
+  "statement_lean": "∀ (w len2 : Nat) (d d' : List Nat), 2 ≤ w → d'.length = d.length →\n  (∀ x ∈ d, x < w) → (∀ x ∈ d', x < w) → d.length * (w - 1) < w ^ len2 → d' ≠ d →\n  ∃ (i a a' : Nat), (wotsDigits w len2 d)[i]? = some a ∧ (wotsDigits w len2 d')[i]? = some a' ∧ a' < a",
   "path": "Proofs/X-007.lean",
   "kind": "prove",
   "judge": "lean",
