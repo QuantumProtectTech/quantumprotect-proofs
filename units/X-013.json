@@ -1,0 +1,26 @@
+{
+  "id": "X-013",
+  "title": "Merkle binding reduces to a hash collision",
+  "statement_lean": "∀ {α : Type} (N : α → α → α) (h : Nat) (leaf : Nat → α) (i : Nat) (x : α) (path : List α),\n  i < 2 ^ h → path.length = h → climb N x i path = merkleRoot N h leaf → x ≠ leaf i →\n  ∃ a b c e, (a, b) ≠ (c, e) ∧ N a b = N c e",
+  "path": "Proofs/X-013.lean",
+  "kind": "prove",
+  "judge": "lean",
+  "branch": "XMSS",
+  "phase": "Merkle",
+  "level": 4,
+  "status": "conjecture",
+  "reviewed": false,
+  "depends_on": [
+    "X-011"
+  ],
+  "parent_id": null,
+  "benefits": [
+    "BTC",
+    "ETH",
+    "SOL"
+  ],
+  "what_it_protects": "The binding of a signing leaf to its authenticated public root",
+  "why_it_matters": "This pilot tests the verification pipeline on an abstract XMSS-like model, not RFC 8391 or FIPS 205.",
+  "compilation": "uncompiled — maintainer review and CI skeleton compilation required",
+  "price": 160
+}

@@ -1,0 +1,26 @@
+{
+  "id": "X-007",
+  "title": "A new message must decrease a checksum digit",
+  "statement_lean": "∀ (w len2 : Nat) (d d' : List Nat), 2 ≤ w → d'.length = d.length →\n  (∀ x ∈ d, x < w) → (∀ x ∈ d', x < w) → d.length * (w - 1) < w ^ len2 → d' ≠ d →\n  ∃ i : Nat, ∃ a a', (wotsDigits w len2 d)[i]? = some a ∧ (wotsDigits w len2 d')[i]? = some a' ∧ a' < a",
+  "path": "Proofs/X-007.lean",
+  "kind": "prove",
+  "judge": "lean",
+  "branch": "XMSS",
+  "phase": "W-OTS",
+  "level": 4,
+  "status": "conjecture",
+  "reviewed": false,
+  "depends_on": [
+    "X-006"
+  ],
+  "parent_id": null,
+  "benefits": [
+    "BTC",
+    "ETH",
+    "SOL"
+  ],
+  "what_it_protects": "One-time signature chains and checksum consistency",
+  "why_it_matters": "This pilot tests the verification pipeline on an abstract XMSS-like model, not RFC 8391 or FIPS 205.",
+  "compilation": "uncompiled — maintainer review and CI skeleton compilation required",
+  "price": 160
+}

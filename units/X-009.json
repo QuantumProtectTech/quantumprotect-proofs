@@ -1,0 +1,27 @@
+{
+  "id": "X-009",
+  "title": "W-OTS forgery yields collision or preimage",
+  "statement_lean": "∀ {α : Type} (H : α → α) (w len2 : Nat) (sk : List α) (d d' : List Nat) (sig' : List α),\n  2 ≤ w → (∀ x ∈ d, x < w) → (∀ x ∈ d', x < w) → d'.length = d.length →\n  d.length * (w - 1) < w ^ len2 → sk.length = d.length + len2 →\n  wotsRecover H w len2 d' sig' = wotsPub H w sk → d' ≠ d →\n  (∃ x y, x ≠ y ∧ H x = H y) ∨\n  ∃ i : Nat, ∃ a a' s s', (wotsDigits w len2 d)[i]? = some a ∧ (wotsDigits w len2 d')[i]? = some a' ∧\n    a' < a ∧ (wotsSign H w len2 sk d)[i]? = some s ∧ sig'[i]? = some s' ∧ chain H (a - a') s' = s",
+  "path": "Proofs/X-009.lean",
+  "kind": "prove",
+  "judge": "lean",
+  "branch": "XMSS",
+  "phase": "W-OTS",
+  "level": 4,
+  "status": "conjecture",
+  "reviewed": false,
+  "depends_on": [
+    "X-007",
+    "X-008"
+  ],
+  "parent_id": null,
+  "benefits": [
+    "BTC",
+    "ETH",
+    "SOL"
+  ],
+  "what_it_protects": "One-time signature chains and checksum consistency",
+  "why_it_matters": "This pilot tests the verification pipeline on an abstract XMSS-like model, not RFC 8391 or FIPS 205.",
+  "compilation": "uncompiled — maintainer review and CI skeleton compilation required",
+  "price": 160
+}

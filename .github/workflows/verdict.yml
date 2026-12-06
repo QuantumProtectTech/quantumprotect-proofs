@@ -1,0 +1,80 @@
+name: Publish trusted verdict
+on:
+  workflow_run:
+    workflows: ["Trusted Lean checker"]
+    types: [completed]
+permissions:
+  actions: read
+  contents: write
+  pull-requests: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    # Opt in only after independent review, protection and callback setup.
+    if: github.event.workflow_run.event == 'pull_request' && vars.PROOF_ACCEPTANCE_ENABLED == 'true'
+    steps:
+      # NEVER checkout or execute code from the PR in this privileged workflow.
+      - name: Read verdict as data, recheck run identity, merge, then sign
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          REPO: ${{ github.repository }}
+          DESK_URL: ${{ vars.DESK_URL }}
+          SIGNING_SECRET: ${{ secrets.VERDICT_HMAC_SECRET }}
+        run: |
+          python3 - <<'PY'
+          import os,json,urllib.request,zipfile,io,hmac,hashlib,time
+          repo=os.environ['REPO'];run_id=int(os.environ['RUN_ID'])
+          secret=os.environ['SIGNING_SECRET'];url=os.environ['DESK_URL']
+          assert secret and url.startswith('https://'), 'Configure signing secret and DESK_URL before any merge'
+          headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'}
+          def api(path,method='GET',body=None):
+              req=urllib.request.Request('https://api.github.com'+path,method=method,headers=headers,
+                  data=json.dumps(body).encode() if body is not None else None)
+              with urllib.request.urlopen(req) as r:return json.load(r)
+          run=api(f'/repos/{repo}/actions/runs/{run_id}')
+          assert run['event']=='pull_request' and run['path'].split('@')[0]=='.github/workflows/check.yml'
+          prs=run.get('pull_requests',[])
+          assert len(prs)==1, 'A uniquely associated pull request is required'
+          pr_num=prs[0]['number']
+          artifacts=api(f'/repos/{repo}/actions/runs/{run_id}/artifacts')['artifacts']
+          artifact=next(a for a in artifacts if a['name']=='verdict')
+          assert artifact['size_in_bytes']<100000, 'Verdict artifact is oversized'
+          req=urllib.request.Request(artifact['archive_download_url'],headers=headers)
+          with urllib.request.urlopen(req) as r: blob=r.read(200000)
+          archive=zipfile.ZipFile(io.BytesIO(blob))
+          # Parse bytes only. No extraction, executable scripts, pickle, or shell interpolation.
+          info=archive.getinfo('verdict.json')
+          assert info.file_size <= 65536, 'Uncompressed verdict is oversized'
+          data=json.loads(archive.read(info))
+          assert data['pr_number']==pr_num and data['verdict'] in ['accepted','rejected','fault']
+          pr=api(f'/repos/{repo}/pulls/{pr_num}')
+          assert pr['head']['sha']==run['head_sha']
+          # A PR cannot forge its checker by editing a workflow or the manifest:
+          # recheck the exact file boundary here using the manifest on trusted main.
+          import re,base64
+          match=re.match(r'^\[([A-Z0-9][A-Z0-9.-]+)\]',pr['title'])
+          assert match
+          manifest_blob=api(f'/repos/{repo}/contents/units/{match.group(1)}.json?ref=main')
+          manifest=json.loads(base64.b64decode(manifest_blob['content']))
+          files=api(f'/repos/{repo}/pulls/{pr_num}/files?per_page=100')
+          assert pr['changed_files']==1 and len(files)==1 and files[0]['filename']==manifest['path']
+          if data['verdict']=='accepted':
+              assert run['conclusion']=='success'
+              if not pr.get('merged'):
+                  result=api(f'/repos/{repo}/pulls/{pr_num}/merge','PUT',
+                             {'sha':run['head_sha'],'merge_method':'squash'})
+                  assert result['merged'], 'Merge must succeed before acceptance'
+          body=json.dumps({'pr_number':pr_num,'run_id':run_id,'verdict':data['verdict'],
+                           'reason':str(data.get('reason',''))[:4000]},separators=(',',':')).encode()
+          sig=hmac.new(secret.encode(),body,hashlib.sha256).hexdigest()
+          for attempt in range(5):
+              try:
+                  req=urllib.request.Request(url.rstrip('/')+'/hooks/verdict',data=body,
+                      headers={'Content-Type':'application/json','X-Signature':'sha256='+sig})
+                  with urllib.request.urlopen(req,timeout=30) as r: assert r.status==200
+                  break
+              except Exception:
+                  if attempt==4: raise
+                  time.sleep(2**attempt)
+          PY

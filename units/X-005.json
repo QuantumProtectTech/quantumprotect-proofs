@@ -1,0 +1,24 @@
+{
+  "id": "X-005",
+  "title": "Base-w encoding round trip",
+  "statement_lean": "∀ (w k n : Nat), 2 ≤ w → n < w ^ k →\n  fromBaseW w (toBaseW w k n) = n ∧ (toBaseW w k n).length = k ∧ ∀ x ∈ toBaseW w k n, x < w",
+  "path": "Proofs/X-005.lean",
+  "kind": "prove",
+  "judge": "lean",
+  "branch": "XMSS",
+  "phase": "W-OTS",
+  "level": 2,
+  "status": "conjecture",
+  "reviewed": false,
+  "depends_on": [],
+  "parent_id": null,
+  "benefits": [
+    "BTC",
+    "ETH",
+    "SOL"
+  ],
+  "what_it_protects": "One-time signature chains and checksum consistency",
+  "why_it_matters": "This pilot tests the verification pipeline on an abstract XMSS-like model, not RFC 8391 or FIPS 205.",
+  "compilation": "uncompiled — maintainer review and CI skeleton compilation required",
+  "price": 60
+}

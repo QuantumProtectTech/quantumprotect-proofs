@@ -1,0 +1,24 @@
+{
+  "id": "X-015",
+  "title": "XMSS state advances by exactly one",
+  "statement_lean": "∀ {α : Type} (P : XmssParams α) (sk : Nat → List α) (st st' : Nat) (d : List Nat) (sig : XmssSig α),\n  P.sign sk st d = some (st', sig) → st' = st + 1 ∧ sig.idx = st",
+  "path": "Proofs/X-015.lean",
+  "kind": "prove",
+  "judge": "lean",
+  "branch": "XMSS",
+  "phase": "XMSS",
+  "level": 1,
+  "status": "conjecture",
+  "reviewed": false,
+  "depends_on": [],
+  "parent_id": null,
+  "benefits": [
+    "BTC",
+    "ETH",
+    "SOL"
+  ],
+  "what_it_protects": "Stateful signing without repeated one-time keys",
+  "why_it_matters": "This pilot tests the verification pipeline on an abstract XMSS-like model, not RFC 8391 or FIPS 205.",
+  "compilation": "uncompiled — maintainer review and CI skeleton compilation required",
+  "price": 30
+}

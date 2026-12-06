@@ -1,0 +1,67 @@
+name: Trusted Lean checker
+on:
+  pull_request:
+    paths:
+      - 'Proofs/**'
+permissions:
+  contents: read
+jobs:
+  check:
+    # Bootstrap is not an agent submission; its skeletons use the pilot workflow.
+    if: startsWith(github.event.pull_request.title, '[')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout trusted base
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Save trusted checker and manifests outside the worktree
+        run: |
+          cp checker/check.py "$RUNNER_TEMP/check.py"
+          cp -r units "$RUNNER_TEMP/units"
+      - name: Fetch untrusted head without credentials
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          git fetch origin "pull/$PR_NUMBER/head"
+          git checkout --detach FETCH_HEAD
+      - name: Enforce single-file boundary BEFORE running any untrusted build
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          python3 - <<'PY'
+          import os,re,subprocess,json,pathlib
+          m=re.match(r'^\[([A-Z0-9][A-Z0-9.-]+)\]',os.environ['PR_TITLE'])
+          assert m, "Title must start with [UNIT-ID]"
+          u=m.group(1)
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'units'/f'{u}.json'
+          data=json.loads(p.read_text())
+          changed=subprocess.check_output(['git','diff','--name-only',os.environ['BASE_SHA'],'HEAD'],text=True).splitlines()
+          assert changed==[data['path']], "Only the assigned proof file may change"
+          pathlib.Path('checker/check.py').write_text((pathlib.Path(os.environ['RUNNER_TEMP'])/'check.py').read_text())
+          with open(os.environ['GITHUB_ENV'],'a') as f:f.write(f'UNIT_ID={u}\n')
+          PY
+      - name: Install pinned Lean
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Run trusted checker without secrets
+        id: checker
+        continue-on-error: true
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: python3 checker/check.py "$UNIT_ID" --base "$BASE_SHA" --pr "$PR_NUMBER"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: verdict
+          path: verdict.json
+          if-no-files-found: error
+      - name: Enforce verdict
+        if: steps.checker.outcome != 'success'
+        run: exit 1
