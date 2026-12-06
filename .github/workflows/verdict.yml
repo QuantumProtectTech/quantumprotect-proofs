@@ -5,13 +5,23 @@ on:
     types: [completed]
 permissions:
   actions: read
+  checks: read
   contents: write
   pull-requests: write
 jobs:
+  preflight:
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion != 'skipped' && vars.PROOF_ACCEPTANCE_ENABLED == 'true'
+    permissions: {}
+    uses: ./.github/workflows/callback-preflight.yml
+    with:
+      require_acceptance: true
+    secrets:
+      VERDICT_HMAC_SECRET: ${{ secrets.VERDICT_HMAC_SECRET }}
   publish:
+    needs: preflight
     runs-on: ubuntu-latest
     # Opt in only after independent review, protection and callback setup.
-    if: github.event.workflow_run.event == 'pull_request' && vars.PROOF_ACCEPTANCE_ENABLED == 'true'
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion != 'skipped' && vars.PROOF_ACCEPTANCE_ENABLED == 'true'
     steps:
       # NEVER checkout or execute code from the PR in this privileged workflow.
       - name: Read verdict as data, recheck run identity, merge, then sign
@@ -31,7 +41,25 @@ jobs:
           def api(path,method='GET',body=None):
               req=urllib.request.Request('https://api.github.com'+path,method=method,headers=headers,
                   data=json.dumps(body).encode() if body is not None else None)
-              with urllib.request.urlopen(req) as r:return json.load(r)
+              with urllib.request.urlopen(req,timeout=30) as r:return json.load(r)
+          def wait_required_checks(sha):
+              # check can finish before pilot. Never merge while either is pending.
+              required={'pilot','check'}
+              for attempt in range(60):
+                  response=api(f'/repos/{repo}/commits/{sha}/check-runs?per_page=100')
+                  latest={}
+                  for check in sorted(response['check_runs'],key=lambda c:c['id'],reverse=True):
+                      if check.get('app',{}).get('slug')=='github-actions' and check.get('head_sha')==sha:
+                          latest.setdefault(check['name'],check)
+                  for name in required:
+                      check=latest.get(name)
+                      if check and check['status']=='completed':
+                          assert check['conclusion']=='success', f'Required {name} check did not succeed; no merge attempted'
+                  if all(name in latest and latest[name]['status']=='completed' for name in required):
+                      return
+                  if attempt<59:
+                      time.sleep(5)
+              raise AssertionError('Required pilot/check results are still pending; no merge attempted')
           run=api(f'/repos/{repo}/actions/runs/{run_id}')
           assert run['event']=='pull_request' and run['path'].split('@')[0]=='.github/workflows/check.yml'
           prs=run.get('pull_requests',[])
@@ -41,7 +69,7 @@ jobs:
           artifact=next(a for a in artifacts if a['name']=='verdict')
           assert artifact['size_in_bytes']<100000, 'Verdict artifact is oversized'
           req=urllib.request.Request(artifact['archive_download_url'],headers=headers)
-          with urllib.request.urlopen(req) as r: blob=r.read(200000)
+          with urllib.request.urlopen(req,timeout=30) as r: blob=r.read(200000)
           archive=zipfile.ZipFile(io.BytesIO(blob))
           # Parse bytes only. No extraction, executable scripts, pickle, or shell interpolation.
           info=archive.getinfo('verdict.json')
@@ -61,6 +89,7 @@ jobs:
           assert pr['changed_files']==1 and len(files)==1 and files[0]['filename']==manifest['path']
           if data['verdict']=='accepted':
               assert run['conclusion']=='success'
+              wait_required_checks(run['head_sha'])
               if not pr.get('merged'):
                   result=api(f'/repos/{repo}/pulls/{pr_num}/merge','PUT',
                              {'sha':run['head_sha'],'merge_method':'squash'})
