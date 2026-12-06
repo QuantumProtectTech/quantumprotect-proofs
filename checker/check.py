@@ -49,7 +49,12 @@ def verify(unit_id, base=None):
         result = command(["lake", "build"])
         if result.returncode:
             return "fault", "Trusted specification did not build"
-        result = command(["lake", "env", "lean", "-o", str(proof_path.with_suffix(".olean")), relative])
+        # Lake's import search path contains its build directory, not Proofs/.
+        # Put the compiled module there so the independent statement check
+        # imports exactly the module just compiled.
+        compiled = ROOT / ".lake/build/lib/lean" / Path(relative).with_suffix(".olean")
+        compiled.parent.mkdir(parents=True, exist_ok=True)
+        result = command(["lake", "env", "lean", "-o", str(compiled), relative])
         if result.returncode:
             return "rejected", result.stdout[-4000:] + result.stderr[-4000:]
         # A module path may contain a dash when quoted as a Lean identifier.

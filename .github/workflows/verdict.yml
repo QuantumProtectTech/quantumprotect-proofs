@@ -10,7 +10,8 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
-    if: github.event.workflow_run.event == 'pull_request'
+    # Opt in only after independent review, protection and callback setup.
+    if: github.event.workflow_run.event == 'pull_request' && vars.PROOF_ACCEPTANCE_ENABLED == 'true'
     steps:
       # NEVER checkout or execute code from the PR in this privileged workflow.
       - name: Read verdict as data, recheck run identity, merge, then sign
@@ -24,6 +25,8 @@ jobs:
           python3 - <<'PY'
           import os,json,urllib.request,zipfile,io,hmac,hashlib,time
           repo=os.environ['REPO'];run_id=int(os.environ['RUN_ID'])
+          secret=os.environ['SIGNING_SECRET'];url=os.environ['DESK_URL']
+          assert secret and url.startswith('https://'), 'Configure signing secret and DESK_URL before any merge'
           headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'}
           def api(path,method='GET',body=None):
               req=urllib.request.Request('https://api.github.com'+path,method=method,headers=headers,
@@ -41,7 +44,9 @@ jobs:
           with urllib.request.urlopen(req) as r: blob=r.read(200000)
           archive=zipfile.ZipFile(io.BytesIO(blob))
           # Parse bytes only. No extraction, executable scripts, pickle, or shell interpolation.
-          data=json.loads(archive.read('verdict.json'))
+          info=archive.getinfo('verdict.json')
+          assert info.file_size <= 65536, 'Uncompressed verdict is oversized'
+          data=json.loads(archive.read(info))
           assert data['pr_number']==pr_num and data['verdict'] in ['accepted','rejected','fault']
           pr=api(f'/repos/{repo}/pulls/{pr_num}')
           assert pr['head']['sha']==run['head_sha']
@@ -56,13 +61,12 @@ jobs:
           assert pr['changed_files']==1 and len(files)==1 and files[0]['filename']==manifest['path']
           if data['verdict']=='accepted':
               assert run['conclusion']=='success'
-              result=api(f'/repos/{repo}/pulls/{pr_num}/merge','PUT',
-                         {'sha':run['head_sha'],'merge_method':'squash'})
-              assert result['merged'], 'Merge must succeed before acceptance'
+              if not pr.get('merged'):
+                  result=api(f'/repos/{repo}/pulls/{pr_num}/merge','PUT',
+                             {'sha':run['head_sha'],'merge_method':'squash'})
+                  assert result['merged'], 'Merge must succeed before acceptance'
           body=json.dumps({'pr_number':pr_num,'run_id':run_id,'verdict':data['verdict'],
                            'reason':str(data.get('reason',''))[:4000]},separators=(',',':')).encode()
-          secret=os.environ['SIGNING_SECRET'];url=os.environ['DESK_URL']
-          assert secret and url.startswith('https://'), 'Configure signing secret and DESK_URL'
           sig=hmac.new(secret.encode(),body,hashlib.sha256).hexdigest()
           for attempt in range(5):
               try:

@@ -38,3 +38,5 @@ jobs:
             printf '%s\n' "$output"
           done
           exit "$failed"
+      - name: Check acceptance and rejection with isolated CI fixtures
+        run: python3 checker/selftest.py

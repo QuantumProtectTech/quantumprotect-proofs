@@ -21,6 +21,9 @@ SLH-DSA, FIPS validation, or a probabilistic security proof.
    `lakefile.lean`, manifests, and `lean-toolchain` from contributor changes.
 5. Create the `attempts` branch. Supply `DESK_URL` as a repository variable and
    `VERDICT_HMAC_SECRET` as a repository secret matching the app secret.
+   Configure the secret directly in GitHub's secure settings; never extract
+   the existing Replit secret. Keep `PROOF_ACCEPTANCE_ENABLED` unset until all
+   review and callback gates are met. Only then explicitly set it to `true`.
 6. The privileged verdict workflow must NEVER execute PR code or trust a
    checker script from the PR. Run the checker from trusted main.
 7. Only then mark individual reviewed units open in the maintainer console.
