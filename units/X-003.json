@@ -1,7 +1,7 @@
 {
   "id": "X-003",
   "title": "Lamport forgery exposes an unrevealed preimage",
-  "statement_lean": "∀ {α : Type} [DecidableEq α] (H : α → α) (sk : LamportKey α) (m m' : List Bool) (sig' : List α),\n  sk.zero.length = m.length → sk.one.length = m.length →\n  lamportVerify H (sk.pub H) m' sig' = true → m' ≠ m →\n  ∃ (i : Nat) (b : Bool) (s' : α), m[i]? = some (!b) ∧ m'[i]? = some b ∧ sig'[i]? = some s' ∧\n    some (H s') = (if b then (sk.pub H).one else (sk.pub H).zero)[i]?",
+  "statement_lean": "∀ {α : Type} [DecidableEq α] (H : α → α) (sk : LamportKey α) (m m' : List Bool) (sig' : List α),\n  sk.zero.length = m.length → sk.one.length = m.length →\n  lamportVerify H (sk.pub H) m' sig' = true → m' ≠ m →\n  ∃ (i : Nat) b s', m[i]? = some (!b) ∧ m'[i]? = some b ∧ sig'[i]? = some s' ∧\n    some (H s') = (if b then (sk.pub H).one else (sk.pub H).zero)[i]?",
   "path": "Proofs/X-003.lean",
   "kind": "prove",
   "judge": "lean",

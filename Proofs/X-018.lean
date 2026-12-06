@@ -11,7 +11,7 @@ theorem main : ∀ {α : Type} [DecidableEq α] (P : XmssParams α) (sk : Nat �
   (∃ x y, x ≠ y ∧ P.H x = P.H y) ∨
   sig'.idx ∉ (P.run sk 0 ds).map (fun p => p.2.idx) ∨
   ∃ d sig, (d, sig) ∈ P.run sk 0 ds ∧ sig.idx = sig'.idx ∧
-    ∃ (i a a' : Nat) (s s' : α), (wotsDigits P.w P.len2 d)[i]? = some a ∧
+    ∃ (i : Nat) a a' s s', (wotsDigits P.w P.len2 d)[i]? = some a ∧
       (wotsDigits P.w P.len2 d')[i]? = some a' ∧ a' < a ∧
       sig.wots[i]? = some s ∧ sig'.wots[i]? = some s' ∧ chain P.H (a - a') s' = s := by
   sorry
